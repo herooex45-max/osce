@@ -414,7 +414,7 @@ var $ = function(s,r){return (r||document).querySelector(s)};
 var $$ = function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
 var esc = function(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')};
 var app = $('#app'), bar = $('#bar'), barin = $('#barin');
-function iso(h){ return String(h).replace(/([A-Za-z][A-Za-z0-9%.\/\-_()]*)/g,'<bdi>$1</bdi>'); }
+function iso(h){ return String(h).replace(/([A-Za-z][A-Za-z0-9%.\/\-_]*(?: [A-Za-z0-9%.\/\-_]+)*)/g,'<bdi>$1</bdi>'); }
 
 function shuffle(a){
   for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; }
