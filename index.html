@@ -291,7 +291,7 @@ function stopSpeech(){
   try{ if(window.speechSynthesis) window.speechSynthesis.cancel(); }catch(e){}
   mouth(false);
 }
-function speakQueue(parts){
+function speakQueue(parts, user){
   if(st.mute) return;
   if(!window.speechSynthesis || !window.SpeechSynthesisUtterance){ toast('المتصفح مش بيدعم الصوت'); return; }
   stopSpeech();
@@ -308,17 +308,23 @@ function speakQueue(parts){
     u.pitch = 1;
     u.onstart = function(){ mouth(true); };
     u.onend = function(){ clearTimeout(u._wd); if(i>=parts.length) mouth(false); else next(); };
-    u.onerror = function(){ clearTimeout(u._wd); mouth(false); next(); };
+    u.onerror = function(e){ clearTimeout(u._wd); mouth(false);
+      if(user && !st.speechBroken){ st.speechBroken = true; toast('الصوت مش متاح على المتصفح ده — اقرا السؤال بصوتك'); }
+      next(); };
     u._wd = setTimeout(function(){ mouth(false); }, 1500 + p.text.length*75);
     try{ window.speechSynthesis.speak(u); }catch(e){ clearTimeout(u._wd); mouth(false); }
   }
   next();
 }
-function speakItem(it){
+function hasArabicVoice(){
+  if(!window.speechSynthesis) return false;
+  return voices.some(function(v){ return /^ar/i.test(v.lang||''); });
+}
+function speakItem(it, user){
   var parts = [];
   if(it.p) parts.push({text:it.p, lang:'ar'});
   if(it.sc) parts.push({text:it.sc, lang:'en'});
-  speakQueue(parts);
+  speakQueue(parts, user);
 }
 
 // ---------- data ----------
@@ -408,6 +414,7 @@ var $ = function(s,r){return (r||document).querySelector(s)};
 var $$ = function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
 var esc = function(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')};
 var app = $('#app'), bar = $('#bar'), barin = $('#barin');
+function iso(h){ return String(h).replace(/([A-Za-z][A-Za-z0-9%.\/\-_()]*)/g,'<bdi>$1</bdi>'); }
 
 function shuffle(a){
   for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; }
@@ -485,12 +492,15 @@ function renderStation(){
        '<span>'+esc(st.deck.review ? 'مراجعة' : secLabel(SECTIONS[st.deck.si]))+'</span></div>';
   h += '<div class="hr"></div>';
   h += '<div class="stage" id="stage">'+doctorHTML();
-  h += '<div class="stage-txt"><p class="who">الدكتور بيسألك</p><p class="prompt">'+esc(it.p)+'</p>'+
+  h += '<div class="stage-txt"><p class="who">الدكتور بيسألك</p><p class="prompt">'+iso(esc(it.p))+'</p>'+
        '<div class="speak"><button class="pill" id="sayBtn"><span class="bars"><i></i><i></i><i></i><i></i></span> اسمع السؤال</button>'+
        '<button class="pill" id="muteBtn2">'+(st.mute?'الصوت مقفول':'اقفل الصوت')+'</button></div></div>';
   h += '</div>';
 
-  h += '<div class="block"><span class="label">النقطة</span><p class="qtitle">'+esc(it.t)+'</p></div>';
+  if(!hasArabicVoice()){
+    h += '<p class="small" style="margin-top:8px">الصوت العربي مش متاح على المتصفح ده، هتلاقي السؤال مكتوب.</p>';
+  }
+  h += '<div class="block"><span class="label">النقطة</span><p class="qtitle">'+iso(esc(it.t))+'</p></div>';
 
   if(st.revealed){
     if(it.sc){
@@ -501,7 +511,7 @@ function renderStation(){
       h += '<div class="block"><span class="label ok">الإجابة النموذجية</span><div class="answer">'+esc(model)+'</div></div>';
     }
     if(it.e){
-      h += '<div class="block"><span class="label">الشرح</span><div class="explain">'+esc(it.e)+'</div></div>';
+      h += '<div class="block"><span class="label">الشرح</span><div class="explain">'+iso(esc(it.e))+'</div></div>';
     }
     if(it.n){
       h += '<div class="note"><span class="label gold">تصحيح</span><div class="en">'+esc(it.n)+'</div></div>';
@@ -512,7 +522,7 @@ function renderStation(){
   h += '</div>';
   app.innerHTML = h;
 
-  $('#sayBtn').onclick = function(){ speakItem(it); };
+  $('#sayBtn').onclick = function(){ speakItem(it, true); };
   $('#muteBtn2').onclick = function(){ toggleMute(); };
 
   // bottom bar
